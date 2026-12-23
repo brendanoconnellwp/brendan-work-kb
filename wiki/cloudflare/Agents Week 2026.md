@@ -120,5 +120,5 @@ Agents written in different languages can now collaborate within the same Cloudf
 - [Cloudflare OS GitHub](https://github.com/cloudflare/cloudflare-os)
 
 ---
-tags: [cloudflare, agents, agents-week-2026, ai, agentic-internet, security, mcp, observability, developer-platform, serverless, announcements]
+tags: [cloudflare, ai-agents, agents-week-2026, ai, agentic-internet, security, mcp, observability, developer-platform, serverless, announcements]
 last_updated: 2026-08-06

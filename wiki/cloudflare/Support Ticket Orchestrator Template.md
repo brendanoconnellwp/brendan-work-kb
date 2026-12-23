@@ -243,5 +243,5 @@ Then a **"Make It Yours"** section with a table showing each adapter choice.
 - For the YouTube video: demo it against a real SaaS product you use (e.g., "pretend this is a Hacker News comment that needs a response") or keep it abstract?
 
 ---
-tags: [cloudflare, agents, template, multi-agent, support, orchestrator, project]
+tags: [cloudflare, ai-agents, template, multi-agent, support, orchestrator, project]
 last_updated: 2026-06-27

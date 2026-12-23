@@ -48,7 +48,7 @@ If you've built a Gadget worth sharing but don't want to share your live instanc
 Every Gadget uses **Cap'n Web RPC** for client-server communication. This means:
 - Low boilerplate — easy for agents to work with
 - The server's API is automatically available for agents to call
-- The built-in AI Agent harness uses [[Code Mode (Cloudflare)]] for tool calling
+- The built-in AI Agent harness uses Code Mode (see [[Cloudflare MCP Enterprise Reference Architecture]]) for tool calling
 
 ### Real-Time Multiplayer
 
@@ -122,5 +122,5 @@ This is **v2** — a complete rewrite from internal v1, putting what they learne
 - API data: repo created 2026-04-15, 2,084+ stars, TypeScript, active development
 
 ---
-tags: [cloudflare, agents, ai-agents, security, open-source, workers]
+tags: [cloudflare, ai-agents, security, open-source, workers]
 last_updated: 2026-08-05

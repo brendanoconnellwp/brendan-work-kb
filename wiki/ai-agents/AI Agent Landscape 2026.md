@@ -1,103 +1,156 @@
 # AI Agent Landscape 2026
 
-> The state of AI agents: what works, what doesn't, and where the industry is heading.
+> Where AI agents stand at the end of 2026: what works, which platforms matter, and how to choose without betting on a brand.
 
 ## Overview
 
-AI agents — autonomous systems that use LLMs to reason, plan, and execute multi-step tasks with tools — went from demo novelty to production reality between 2025 and 2026. Every major platform now offers an agent framework, open-source options have matured, and the first real deployment data is coming in. The picture is more nuanced than the hype suggests.
+In early 2026 the question was whether agents could do real work. By December it is whether you can check, control and pay for the work they do. Models improved, every large platform now sells a hosted agent runtime, and the shared standards settled. Evaluation and governance didn't keep up.
 
-The key shift: agents moved from "autocomplete on steroids" to genuine autonomous execution. Claude Code sessions average 23 minutes now (up from 4 in Q1 2025), with 47 tool calls per session. Developers aren't writing code with AI assistance — they're describing tasks and watching agents execute across entire codebases.
+The most durable advice from the April version of this article still holds: **start with one well-equipped agent, and add more only when you hit a specific limit.**
 
-## The Three Waves
+## Key Concepts
 
-A useful framing (from [[AI 2027 Scenario Forecast]] and echoed in Cloudflare's [[Project Think Agents as Infrastructure|Project Think announcement]]):
+### Three waves
 
-1. **Chatbots** — stateless, reactive, fragile. Useful for Q&A, limited to Q&A.
-2. **Coding agents** — stateful, tool-using, general-purpose. Claude Code, Codex, Pi, OpenClaw. Proved that LLM + code execution + memory = a general-purpose personal assistant. But runs on your laptop, for one user, no durability guarantees.
-3. **Agents as infrastructure** — durable, distributed, structurally safe, serverless. Survive failures, cost nothing when idle, enforce security through architecture rather than behavior. Emerging now (April 2026) through Cloudflare's Agents SDK + Project Think.
+A framing that also appears in Cloudflare's [[Project Think Agents as Infrastructure|Project Think announcement]]:
 
-The wave-3 shift matters for unit economics. **Agents are 1:1, not 1:many** — each agent is a unique instance, one user, one task. Traditional container/VM hosting makes "one agent per email thread" financially absurd. Serverless + Durable-Object-style hibernation makes it trivial. This restructures what's buildable.
+1. **Chatbots:** stateless and reactive. Good for questions and answers.
+2. **Coding agents:** they use tools, keep state and run code. A model plus code execution turned out to be a general-purpose assistant, though usually on one person's machine.
+3. **Agents as infrastructure:** durable, sandboxed and hosted. They survive failures and can sleep between tasks.
 
-## The Major Platforms
+In April the third wave was emerging. It is now a standard product category.
 
-**Anthropic / Claude** is pushing the hardest on agent infrastructure:
-- **Claude Managed Agents** (April 2026) — cloud-hosted agent runtime with sandboxing, state management, and tools. Pricing: standard token rates + $0.08/session hour.
-- **Claude Agent SDK** — programmatic access to the full Claude Code runtime as a library.
-- **Claude Code** itself, with [[Claude Code Agent Capabilities|scheduled tasks, hooks, subagents, and agent teams]].
+The economics explain why. A web server handles many users at once, while an agent is often one instance per user or task. Keeping a server running for each is wasteful, so runtimes that sleep when idle change what is worth building.
 
-**OpenAI Agents SDK** (March 2025) replaced the experimental Swarm framework. Core primitives: Agents, Handoffs (agent-to-agent delegation), and Guardrails (I/O validation). Provider-agnostic — works with 100+ LLMs, not just OpenAI.
+### The major platforms
 
-**Google Vertex AI Agent Builder** offers the Agent Development Kit (ADK — production agents in under 100 lines of Python), Agent Engine for deployment, and Agent Garden for prebuilt samples. Their Memory Bank feature (preview) enables long-term memory across conversations.
+Each vendor now offers roughly the same layers: a model, an agent loop, a sandbox, memory and governance. They differ in who runs it and how tied you are.
 
-**Microsoft Agent Framework 1.0** (April 2026) unified Semantic Kernel and AutoGen. Graph-based multi-agent orchestration with A2A and MCP interop. Publishes directly to Teams and M365 Copilot.
+| Platform | What it is | Consider it when |
+|---|---|---|
+| Claude Code and Agent SDK | Coding agent, plus the same loop as a library | The work involves files and code, in a process you run |
+| Claude Managed Agents | Hosted loop, sandbox, sessions and schedules | You want long-running Claude agents without running the runtime |
+| OpenAI Codex | Coding agent across desktop, CLI, phone and cloud | Your team already works in ChatGPT and OpenAI tools |
+| OpenAI Agents SDK | Library with sandbox support and Codex-style tools | You want to build on OpenAI's loop with your choice of sandbox |
+| Google Gemini Enterprise Agent Platform | The successor to Vertex AI, including the ADK | You're on Google Cloud and need identity and policy controls |
+| Microsoft Agent Framework | Open framework for .NET and Python | You're on Microsoft's stack, or moving from AutoGen or Semantic Kernel |
+| Cloudflare Agents SDK | Agents as durable objects with their own storage | You need many small, mostly idle agents near users |
 
-**Cloudflare Agents SDK + Project Think** (Agents Week, April 2026) is the credible "agents as infrastructure" play. Different shape than the others — not a framework wrapper, but a full stack: Durable Objects for per-agent state with zero idle cost, Dynamic Workers for sandboxed code execution, [[Cloudflare AI Platform Unified Inference Layer|AI Gateway]] as the model-agnostic inference layer (70+ models across 12+ providers, automatic failover, streaming resume), and [[Project Think Agents as Infrastructure|Project Think]] itself — an opinionated base class with durable execution via fibers, sub-agents, sessions, an execution ladder (workspace → isolate → npm → browser → sandbox), and self-authored extensions. Paired with [[Cloudflare MCP Enterprise Reference Architecture|their MCP governance architecture]] that achieves 94% token reduction via Code Mode. The bet: the right primitives beat the right framework.
+For small teams, the choice usually follows where your code, data and logins already live. [[Claude Code Agent Capabilities]] and [[Agent Architecture Patterns on Cloudflare]] go deeper on the two I use most.
 
-## Open-Source Frameworks
+### Open-source frameworks
 
-| Framework | Approach | Sweet Spot |
-|-----------|----------|------------|
-| **LangGraph** | Graph-based state machines | Complex stateful workflows. 47M+ PyPI downloads — the market leader |
-| **CrewAI** | Role-playing agent teams | Quick setup, business automation. Best entry point for SMBs |
-| **AutoGen** | Conversational multi-agent | Group decision-making, debate scenarios |
-| **LlamaIndex** | Data-centric agents with RAG | Knowledge-heavy applications, document Q&A |
+- **LangGraph** suits long, stateful processes where you need explicit control over each step.
+- **CrewAI** organises agents by role and is quick to prototype.
+- **LlamaIndex** centres on documents and retrieval.
+- **AutoGen** is no longer a sensible starting point. Microsoft folded its ideas into Agent Framework and publishes migration guides.
 
-## What Actually Works (and What Doesn't)
+Before adopting any of them, ask whether you need a framework. A coding agent with good tools, or a plain script with one model call, covers a lot. [[Workflow-to-Agent Decision Framework]] helps with that decision.
+
+### The standards layer settled
+
+**MCP** connects agents to tools. **AGENTS.md** tells them how to behave in a repo. Both were founding contributions to the Linux Foundation's Agentic AI Foundation in December 2025, whose top-tier members include Anthropic, OpenAI, Google, Microsoft, AWS and Cloudflare. This is the safest place to invest, because it outlives any one vendor.
+
+MCP also changed shape. Its July 2026 specification dropped protocol-level sessions, so any request can go to any server instance. That makes servers easier to host, and it breaks code that depended on sessions.
+
+### What works, and what doesn't
 
 **Works well:**
-- **Autonomous coding** — the most mature capability. Rakuten tested Claude Code on a 12.5M-line codebase: 7 hours autonomous, 99.9% accuracy, zero human code contribution.
-- **Bounded research and analysis** — agents can search, synthesize, and report on well-defined topics.
-- **Tool use** — production-ready, but with a persistent 3-15% failure rate that requires retry logic.
 
-**Doesn't work reliably:**
-- **Open-ended tasks** with ambiguous success criteria — agents need clear definitions of "done."
-- **Multi-agent systems at scale** — 40% of multi-agent pilots fail within 6 months. Reliability degrades multiplicatively (90% × 90% = 81%).
-- **Long-context reasoning** — models attend well to beginning/end but miss information in the middle ("lost in the middle" problem).
+- Coding tasks with tests or a visible result
+- Bounded research where sources can be checked
+- Repeated jobs with a clear definition of done
 
-**The benchmark reality:** Carnegie Mellon's TheAgentCompany benchmark found the best agents achieve only 30.3% task completion on realistic workplace scenarios. Typical agents: 8-24%. The gap between demo and production remains enormous — accuracy drops from 95-98% in pilots to 80-87% at scale.
+**Still unreliable:**
 
-## The Trajectory
+- Open-ended goals with no agreed measure of success
+- Long chains without checkpoints. Ten steps at 95% each succeed about 60% of the time.
+- Judgement calls without fast feedback, which METR noted as a weakness against human experts
+- Unattended work nobody reviews
 
-- **Gartner**: 15% of work decisions made autonomously by agents by 2028; 40% of GenAI interactions will use agents.
-- **80% of enterprise apps** expected to embed agents by end of 2026.
-- **Governance is the bottleneck** — deployment is outpacing security frameworks. Most CISOs are concerned. Cloudflare's [[Cloudflare MCP Enterprise Reference Architecture|MCP enterprise architecture]] (Apr 2026) is the first serious reference design.
-- **A2A and MCP** are becoming the interop standards for cross-vendor agent collaboration. MCP governance (not adoption) is now the frontier.
-- **Vertical specialization** is the next wave — domain-specific agents beating general-purpose ones.
-- **Infrastructure primitives are decoupling from frameworks.** Durable Objects, Dynamic Workers, Facets, and codemode-style sandboxes are becoming the layer below the framework abstractions. Frameworks (LangGraph, CrewAI, etc.) will increasingly be seen as opinions on top of these primitives rather than complete solutions.
-- **Token-cost optimization moved an order of magnitude.** Code Mode-style patterns (one `search`/`execute` pair vs. tool-per-endpoint) deliver 94–99.9% reductions. Any cost model from 2025 that reasoned about "tokens per API call" is looking at the wrong lever now.
+**What the measurements say, with dates:**
 
-## Key Insight
+- **Capability is rising fast, with wide error bars.** In November 2026 METR estimated that leading models could complete software tasks taking a human expert about 40 hours, at a 50% success rate. The confidence interval ran from roughly 12 to more than 1,000 hours, so treat it as a direction.
+- **Adoption claims depend on who is asked.** Zapier's September 2026 survey of 513 US leaders at companies with 1,000 or more employees found 71% had agents in production, up from 40% a year earlier. Only 30% said agents finish more than 60% of assigned tasks without a person.
+- **Scaling favours large companies.** McKinsey's 2026 survey, as reported by diginomica, found 40% of respondents at companies above $1 billion in revenue scaling agents, against a flat 22% at smaller ones. The share seeing any effect on operating profit stayed near 37%.
+- **Evaluation is common and not trusted.** LangChain's survey of 1,106 practitioners, closed in December 2026, found 87% run evals, but only 12% are very confident of catching a quality regression quickly. Security and compliance was the top blocker, at 33%.
 
-Single, well-configured agents with good tools consistently outperform multi-agent teams for most use cases. The complexity cost of agent coordination almost always exceeds the benefit. Start with one agent, give it great tools, and only add agents when you hit clear bottlenecks.
+Zapier and LangChain sell agent tools, so read their numbers with that in mind.
+
+### Forecasts to hold loosely
+
+In June 2025 Gartner predicted that more than 40% of agentic AI projects would be cancelled by the end of 2027, citing cost, unclear value and weak risk controls. It also predicted that 15% of day-to-day work decisions would be made autonomously by 2028. Both are still forecasts. The reasons for cancellation make a good checklist whatever the final number.
+
+## How to Choose
+
+1. **Can a script do it?** Use a script.
+2. **Can one agent with good tools do it?** Start there.
+3. **Is there a cheap way to check the result?** If not, build that first.
+4. **Must it run without you?** Pick a hosted or scheduled runtime.
+5. **Does it touch client data or production?** Design permissions and approval before features.
+6. **Is one agent clearly hitting a limit?** Now consider several.
+
+Keep the portable parts portable: instructions in `AGENTS.md`, tools behind MCP, state in your own storage. Then changing platform is a project, not a rebuild. [[Agent-Agnostic Workspaces]] covers the file side.
+
+## For Agents
+
+- Don't quote a statistic from this page without its date and source.
+- Check current product names and status before recommending a platform. Vertex AI's agent tools, for one, were renamed this year.
+- Recommend the simplest option that can be verified.
+- Don't propose several agents without naming the limit a single one hit.
+- Separate vendor surveys, independent benchmarks and forecasts.
+- Build new MCP servers against the current specification, without relying on sessions.
+
+## Version Notes (as of December 2026)
+
+- **Claude Managed Agents** is still in beta. It bills tokens plus $0.08 per session-hour, counted only while running.
+- **Claude models:** the current line is Fable 5.2, Opus 5.6, Sonnet 5.6 and Haiku 5.5.
+- **OpenAI Agents SDK** gained its new harness and sandbox support on April 15, 2026, in Python first. Codex gained reusable cloud environments on September 29, 2026.
+- **Gemini Enterprise Agent Platform** was announced on April 22, 2026. Vertex AI services now ship through it.
+- **Microsoft Agent Framework 1.0** was released on April 3, 2026.
+- **MCP 2026-07-28** is the latest specification I found. Deprecated features get at least twelve months.
+- **Removed from the April version:** several adoption and accuracy figures with no traceable source. TheAgentCompany's 30% completion result was also dropped as a current measure, because its paper was last revised in September 2025.
 
 ## Connections
 
-- [[Claude Code Agent Capabilities]] — deep dive into Claude Code's agent features (the wave-2 exemplar)
-- [[Agent Evals and Monitoring]] — the reliability/observability layer needed once agents leave demos and enter real workflows
-- [[Agent KPI Frameworks]] — the measurement layer for deciding whether deployed agents actually create value
-- [[Project Think Agents as Infrastructure]] — Cloudflare's wave-3 stack; durable execution, sub-agents, execution ladder
-- [[Cloudflare AI Platform Unified Inference Layer]] — model-agnostic inference with agent-specific failover and streaming resume
-- [[Cloudflare MCP Enterprise Reference Architecture]] — the governance reference design, Code Mode, shadow-MCP detection
-- [[AI 2027 Scenario Forecast]] — where the three-waves framing comes from; broader trajectory
-- [[AI Agents for E-Commerce]] — how agents apply specifically to DTC and retail
-- [[Proactive Agent Workflows]] — practical workflows; the infra primitives above make these economical
-- [[n8n for Agency Ops]] — open-source automation that complements agent capabilities
-- [[Team RAG Architecture Overview]] — RAG as a component within agent systems
+- [[Claude Code Agent Capabilities]] - one coding agent in detail
+- [[Working Effectively with Coding Agents]] - daily practice with these tools
+- [[Agent Evals and Monitoring]] - closing the confidence gap
+- [[Agent KPI Frameworks]] - deciding whether an agent creates value
+- [[Project Think Agents as Infrastructure]] - the third wave in one design
+- [[Cloudflare AI Platform Unified Inference Layer]] - switching models without rewriting agents
+- [[Cloudflare MCP Enterprise Reference Architecture]] - governing MCP access
+- [[AI 2027 Scenario Forecast]] - a longer-range scenario
+- [[AI Agents for E-Commerce]] - agents applied to retail
+- [[Proactive Agent Workflows]] - practical scheduled work
+- [[n8n for Agency Ops]] - deterministic automation next to agents
+- [[Team RAG Architecture Overview]] - retrieval as one part of an agent
 
 ## Open Questions
 
-- Will multi-agent reliability improve enough to justify the coordination complexity?
-- How will A2A/MCP interop evolve — will we see cross-vendor agent teams?
-- When will governance frameworks catch up to deployment pace?
-- What's the long-term pricing model — will $0.08/session-hour hold as usage scales?
-- How does the Cloudflare primitives-first approach compete with framework-first approaches (LangGraph, CrewAI) over the next 12 months?
+- Will evaluation confidence catch up with capability in 2027?
+- Do hosted runtimes converge enough to make switching practical?
+- When does a multi-agent design beat one strong agent on cost as well as quality?
+- Will smaller companies start scaling agents, or stay flat?
 
 ## Sources
 
-- Compiled research from April 2026 web searches across Anthropic, OpenAI, Google, Microsoft documentation and industry analysis
-- See `raw/articles/2026-04-09_ai-agent-platforms-landscape-2026.md` for full source list
+- [Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview) and [pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+- [Claude Agent SDK overview](https://code.claude.com/docs/en/agent-sdk/overview)
+- [OpenAI: the next evolution of the Agents SDK](https://openai.com/index/the-next-evolution-of-the-agents-sdk/)
+- [TechCrunch: Codex cloud environments](https://techcrunch.com/2026/09/29/openai-gives-codex-reusable-cloud-environments-that-work-across-devices/)
+- [Google Cloud: Gemini Enterprise Agent Platform](https://cloud.google.com/blog/products/ai-machine-learning/introducing-gemini-enterprise-agent-platform)
+- [Microsoft Agent Framework 1.0](https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-version-1-0/)
+- [Cloudflare Agents docs](https://developers.cloudflare.com/agents/)
+- [MCP 2026-07-28 release](https://blog.modelcontextprotocol.io/posts/2026-07-28/)
+- [Linux Foundation: Agentic AI Foundation](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation)
+- [METR Q4 2026 capability update](https://metr.org/blog/2026-11-20-q4-2026-capability-update/)
+- [Zapier AI agents survey](https://zapier.com/blog/ai-agents-survey/)
+- [diginomica on McKinsey's 2026 survey](https://diginomica.com/were-road-roi-mckinseys-verdict-ai-2026)
+- [LangChain 2027 State of Agent Engineering](https://langchain.com/state-of-agent-engineering)
+- [SD Times on Gartner's agentic AI predictions](https://sdtimes.com/agentic-ai/gartner-more-than-40-of-agentic-ai-projects-will-be-canceled-in-next-few-years/)
+- [TheAgentCompany paper](https://arxiv.org/abs/2412.14161)
 
 ---
-tags: [ai-agents, platforms, landscape, 2026, three-waves]
-date_added:: 2026-04-21
-last_updated:: 2026-04-21
+tags: [ai-agents, platforms, landscape, mcp, three-waves]
+last_updated: 2026-12-22
