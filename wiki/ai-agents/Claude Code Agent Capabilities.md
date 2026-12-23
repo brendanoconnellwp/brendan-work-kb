@@ -1,57 +1,46 @@
 # Claude Code Agent Capabilities
 
-> Everything Claude Code can do as an autonomous agent — scheduled tasks, hooks, subagents, teams, and the SDK.
+> What Claude Code can do beyond a chat session: schedules, hooks, subagents, teams, workflows, worktrees and the SDK, and how to choose between them.
 
 ## Overview
 
-Claude Code has evolved from an interactive coding assistant into a full agent platform. You can schedule tasks that run while you sleep, define custom subagents for specialized work, orchestrate teams of Claude instances, and hook into every lifecycle event. This article covers what's available today and how to set it up.
+Claude Code is an agent runtime with a chat interface on top. The same loop that answers you in a terminal can run on a schedule, start other agents, follow a script or sit inside your own application.
 
-## Three Tiers of Scheduling
+The features overlap, so the useful question isn't "what can it do?" but **who holds the plan, and what enforces the rules?** A prompt is a request. A hook or permission is a control. Knowing which one you are relying on matters more than any single feature.
 
-### /loop — Session-Scoped Polling
-The simplest tier. Runs while your Claude Code session is active.
+This article was rebuilt in December 2026 against the official docs. The product changes often, so check the version notes before relying on a number.
 
-- `/loop 5m check if the deployment finished` — polls every 5 minutes
-- `/loop 20m /review-pr 1234` — re-runs a skill on a schedule
-- Default interval: 10 minutes. Supports `s`, `m`, `h`, `d` units
-- Max 50 tasks per session. Auto-expires after 7 days.
-- Also supports one-shot reminders: `remind me at 3pm to push the release branch`
+## Key Concepts
 
-**Best for:** Monitoring during active work — CI builds, deployments, PR status.
+### Three ways to schedule work
 
-### Desktop Scheduled Tasks — Persistent
-Created via the Schedule sidebar in Claude Code Desktop, or by asking Claude.
+| | `/loop` | Desktop task | Cloud task (`/schedule`) |
+|---|---|---|---|
+| Runs on | Your machine | Your machine | Anthropic's cloud by default |
+| Needs an open session | Yes | No, but the app must be open and the computer awake | No |
+| Files it sees | Your working folder | Your local folder, or a worktree | A fresh clone of the repo |
+| Shortest interval | 1 minute | 1 minute if Claude sets it, 1 hour in the forms | 1 hour |
+| Permissions | From the session | Set per task | Auto mode by default |
+| Best for | Watching a build or pull request | Daily work on local files | Work that must run without you |
 
-- Options: Manual, Hourly, Daily, Weekdays, Weekly, or custom cron
-- Each task fires in its own session. Can use worktree isolation.
-- Missed runs: one catch-up run on wake for the most recently missed time
-- Permission modes configurable per task — use "Run now" first to pre-approve tools
+A few behaviours to plan for:
 
-**Best for:** Daily routines — morning code review, dependency audit, standup prep, overnight research.
+- **`/loop` without an interval** lets Claude choose the delay, from one minute to an hour. Recurring loops expire, so don't use one as permanent automation.
+- **Desktop tasks catch up once.** After sleep, the app runs only the most recently missed time. A 9am task may run at 11pm, so put time guards in the prompt.
+- **Cloud tasks include all your connectors by default,** and Claude can use them to write. Remove the ones the task doesn't need. They can also start from an API call or a GitHub event.
 
-### /schedule — Cloud Tasks
-Run on Anthropic's infrastructure. Your machine can be off.
+Scheduling spends real quota. One of my daily jobs rebuilt everything from scratch in about 55 CI minutes. Making it weekly and incremental cut it to about five. Schedule a job only after it has run cleanly by hand.
 
-- Minimum interval: 1 hour
-- Works against a fresh clone of your repo
-- Fully autonomous — no permission prompts
+### Hooks: rules that run whether or not the model remembers
 
-**Best for:** Truly hands-off automation — competitor tracking, continuous codebase maintenance, security audits.
+Hooks run at fixed points in the lifecycle, configured in settings. The most useful are:
 
-## Hooks System
+- **PreToolUse:** inspect a call and block it
+- **PostToolUse:** react afterwards, such as formatting an edited file
+- **SessionStart** with the `compact` matcher: put key context back after compaction
+- **Stop:** check that work is complete before Claude finishes
+- **Notification:** tell you it needs input
 
-24 lifecycle events you can hook into, configured in `settings.json`:
-
-**Key hooks:**
-- **PreToolUse / PostToolUse** — validate or react to tool calls (e.g., auto-format after every file edit)
-- **Notification** — desktop alerts when Claude needs input
-- **Stop** — verify task completion before Claude stops working
-- **SessionStart** (with `compact` matcher) — re-inject context after context compaction
-- **TaskCreated / TaskCompleted** — quality gates
-
-**Four handler types:** `command` (shell), `http` (POST to endpoint), `prompt` (single LLM call), `agent` (multi-turn verification).
-
-**Practical example — auto-format after edits:**
 ```json
 {
   "hooks": {
@@ -59,98 +48,131 @@ Run on Anthropic's infrastructure. Your machine can be off.
       "matcher": "Edit|Write",
       "hooks": [{
         "type": "command",
-        "command": "jq -r '.tool_input.file_path' | xargs npx prettier --write"
+        "command": "f=$(jq -r '.tool_input.file_path') && npx prettier --write --ignore-unknown \"$f\""
       }]
     }]
   }
 }
 ```
 
-## Custom Subagents
+Two details catch people out. For events that can block, exit code 2 is what blocks; exit code 1 doesn't. And a PreToolUse hook that times out lets the call through unless you set `onFailure` to `"block"`. A guard that fails open isn't a guard, so test it by trying the forbidden action.
 
-Define as markdown files in `.claude/agents/` (project) or `~/.claude/agents/` (global):
+First-hand, a headless pipeline ignored a project's allow list and guard hook until the folder had been trusted. The run looked normal. See [[Change Desk Plan-Approve-Build Pipeline]].
 
-```yaml
+### Subagents, teams and workflows
+
+| Use | When | Who decides the next step |
+|---|---|---|
+| Subagent | One side task would flood your context, or you want a fresh reviewer | Claude, turn by turn |
+| Agent team | Several long-running peers need to talk to each other | The lead agent |
+| Dynamic workflow | The same step runs over many items, or must be repeatable | A script |
+| None of them | The job is a few tool calls | You and one session |
+
+Subagents are markdown files in `.claude/agents/` or `~/.claude/agents/`:
+
+```markdown
 ---
-description: "Security reviewer for code audits"
-tools: [Read, Glob, Grep]
-model: claude-sonnet-4-20250514
-isolation: worktree
+name: security-reviewer
+description: Reviews a diff for security problems. Use before merging.
+tools: Read, Glob, Grep
+model: sonnet
 ---
-You are a security-focused code reviewer. Analyze for vulnerabilities...
+You are a security-focused reviewer. Report findings with file and line.
 ```
 
-Key options: restrict tools, route to cheaper models (Haiku for simple tasks), isolate in worktrees, attach specific MCP servers.
+Use a model alias, not a dated model ID. The April version of this article pinned a model that has since been retired. Leave `model` out to inherit the parent's.
 
-## Agent Teams (Experimental)
+Delegation has costs. A fresh agent knows only what you wrote, and you see only its summary. Give it the goal, the files and what has already been ruled out. Don't give it the answer you expect, or you'll probably get it back.
 
-Enable with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`.
+**Agent teams** remain experimental. Start with three to five teammates, because token use grows with each one. **Dynamic workflows** suit a codebase audit or large migration. Try a small slice first, since one run can use far more tokens than a conversation.
 
-One lead session coordinates teammates. Each teammate is a full Claude Code instance with its own context. They share a task list and message each other directly.
+### Worktrees for parallel work
 
-```
-Create an agent team to review PR #142. Spawn three reviewers:
-- Security implications
-- Performance impact
-- Test coverage
-```
+`claude --worktree feature-auth` (or `-w`) starts a session in its own checkout and branch. New worktrees start from the remote's default branch, so unpushed local commits aren't there unless you change `worktree.baseRef`. Gitignored files such as `.env` aren't copied unless you list them in `.worktreeinclude`, and they can be lost on cleanup.
 
-Start with 3-5 teammates. Token costs scale linearly. Requires v2.1.32+.
+The practical limit is usually review. Ten parallel branches are only useful if someone can read ten diffs.
 
-## Claude Agent SDK
+### The Agent SDK
 
-The full Claude Code runtime as a library (`@anthropic-ai/claude-agent-sdk` for TS, `claude-agent-sdk` for Python):
+The SDK runs Claude Code's agent loop from Python or TypeScript:
 
 ```python
+import asyncio
 from claude_agent_sdk import query, ClaudeAgentOptions
 
-async for message in query(
-    prompt="Find and fix the bug in auth.py",
-    options=ClaudeAgentOptions(allowed_tools=["Read", "Edit", "Bash"]),
-):
-    print(message)
+async def main():
+    async for message in query(
+        prompt="Review utils.py for bugs that would cause crashes.",
+        options=ClaudeAgentOptions(tools=["Read", "Glob", "Grep"]),
+    ):
+        print(message)
+
+asyncio.run(main())
 ```
 
-Use cases: CI/CD pipelines, production automation, custom agent apps, batch processing. Supports session resumption, MCP server configuration, and all built-in tools.
+Note the difference between `tools`, which limits what the agent has, and `allowed_tools`, which only pre-approves. Mixing them up leaves an agent with more reach than you intended.
 
-## Git Worktrees for Parallel Execution
+Use the SDK inside your own process, the CLI with `-p` for scripts and CI, and Managed Agents when you want Anthropic to host the runtime.
 
-`claude --worktree feature-auth` (or `-w`) creates an isolated worktree with its own branch. The power pattern: run 10-15 parallel Claude sessions, each in its own worktree, each working independently on different tasks.
+### MCP and skills
 
-## MCP Integrations
+MCP connects outside systems. Skills hold instructions for a repeated job and load when needed. A connector gives the agent reach, and a skill gives it a method. Add connectors sparingly, and require approval on anything that sends, publishes or deletes.
 
-500+ community MCP servers available. Claude Code can connect to Slack, Notion, GitHub, Supabase, Cloudflare, Playwright (browser automation), Google Calendar, Gmail, Asana, Context7 (live docs), and more. These become tools that agents and scheduled tasks can use.
+## What to Set Up First
 
-## What to Set Up Today
+1. A short `AGENTS.md` or `CLAUDE.md` ([[Agent-Agnostic Workspaces]])
+2. Permission rules that deny reading secrets and ask before pushing
+3. A notification hook
+4. A formatting or lint hook
+5. One read-only reviewer subagent
+6. A scheduled task, once the job is reliable by hand
 
-1. **Notification hook** — know when Claude needs you
-2. **PostToolUse auto-format hook** — consistent code style
-3. **`/loop` during active work** — monitor deployments, CI, PRs
-4. **Desktop scheduled tasks** — daily code review, dependency audit
-5. **Custom subagents** in `.claude/agents/` for your common workflows
-6. **Worktrees** for parallel Claude sessions without conflicts
+## For Agents
+
+- Do small jobs yourself. Delegate only independent or context-heavy work.
+- Brief a subagent with goal, files, exclusions and expected output.
+- Put must-never rules in hooks or permissions, not only in prose.
+- Prove a guard works by triggering it once in a safe place.
+- Use model aliases in agent files.
+- In scheduled prompts, state the time window and what to do when there is nothing to report.
+- Remove unneeded connectors from unattended runs.
+- Check for uncommitted work before removing a worktree.
+- Look up current docs before quoting limits from this page.
+
+## Version Notes (as of December 2026)
+
+- `/loop` tasks expire after 30 days (7 before v2.1.330). A session holds up to 50 scheduled tasks.
+- Cloud scheduled tasks were formerly called routines, and are in research preview in Claude Code.
+- The hooks docs list more than 30 events and five handler types: `command`, `http`, `mcp_tool`, `prompt` and `agent` (experimental).
+- Subagents run in the background by default and can nest three layers deep. Edited agent files are picked up without a restart.
+- Agent teams need `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` and aren't available in `-p` or the SDK.
+- Dynamic workflows allow up to 16 concurrent agents by default and 1,000 agent calls per run. On Pro they must be turned on.
+- Claude Code reads `AGENTS.md` directly from v2.1.277 when no `CLAUDE.md` is present.
+- Local transcripts are deleted after 30 days by default.
 
 ## Connections
 
-- [[AI Agent Landscape 2026]] — where Claude Code fits in the broader agent ecosystem
-- [[Proactive Agent Workflows]] — specific workflows you can build with these capabilities
-- [[Claude-Powered Dev Workflows]] — Claude Code as an agentic dev partner
-- [[Designer-in-Claude Workflow]] — adjacent pattern where non-developers use Claude as the prototyping surface before dev cleanup
-- [[Codex Goal Command for WordPress]] — parallel autonomous-coding workflow for WordPress-specific tasks
-- [[n8n for Agency Ops]] — complements Claude Code for non-code automation
+- [[Working Effectively with Coding Agents]] - the habits that make these features safe
+- [[Agent-Agnostic Workspaces]] - keeping knowledge portable beyond Claude Code
+- [[AI Agent Landscape 2026]] - where Claude Code sits among other platforms
+- [[Proactive Agent Workflows]] - workflows to build with schedules and hooks
+- [[Claude-Powered Dev Workflows]] - day-to-day development patterns
+- [[Designer-in-Claude Workflow]] - non-developers using Claude as a prototyping surface
+- [[Codex Goal Command for WordPress]] - a parallel approach in Codex
+- [[n8n for Agency Ops]] - deterministic automation alongside agents
 
 ## Open Questions
 
-- When will Agent Teams move out of experimental?
-- Will cloud scheduled tasks support more MCP integrations beyond GitHub?
-- How will the 3-15% tool failure rate affect long-running scheduled tasks?
+- When will agent teams leave experimental status?
+- Will teams adopt saved workflows as shared assets, or treat them as one-offs?
+- What is a sensible default permission set for unattended runs in an agency?
 
 ## Sources
 
-- Claude Code official documentation (code.claude.com)
-- See `raw/articles/2026-04-09_claude-code-agent-capabilities-deep-dive.md` for full source list
+- Claude Code docs: [scheduled tasks](https://code.claude.com/docs/en/scheduled-tasks), [Desktop tasks](https://code.claude.com/docs/en/desktop-scheduled-tasks), [cloud tasks](https://code.claude.com/docs/en/routines), [hooks](https://code.claude.com/docs/en/hooks), [subagents](https://code.claude.com/docs/en/sub-agents), [agent teams](https://code.claude.com/docs/en/agent-teams), [workflows](https://code.claude.com/docs/en/workflows), [worktrees](https://code.claude.com/docs/en/worktrees), [memory](https://code.claude.com/docs/en/memory), [retention](https://code.claude.com/docs/en/claude-directory)
+- Agent SDK: [overview](https://code.claude.com/docs/en/agent-sdk/overview), [quickstart](https://code.claude.com/docs/en/agent-sdk/quickstart)
+- First-hand project notes, April-December 2026
 
 ---
 tags: [claude-code, ai-agents, scheduling, hooks, sdk, subagents]
-date_added:: 2026-04-09
-last_updated:: 2026-04-09
+last_updated: 2026-12-22

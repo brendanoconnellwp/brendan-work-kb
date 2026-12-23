@@ -85,12 +85,24 @@ For Brendan's world: Vite is now the default for Cloudflare Workers via `cf`, Ox
 
 For Digital Anchor: faster Vite = faster dev feedback loops for Astro/EmDash sites. Oxfmt means no Prettier config decisions. Vite+ 1.0 is a single install for new projects.
 
+## For Agents
+
+- Read the project's existing lint, format and test setup before proposing a switch.
+- Change one tool at a time, and keep formatter changes in their own commit.
+- Leave `bundledDev` off unless asked. It was experimental at launch.
+- Treat the speed figures here as vendor claims, and measure on the actual project.
+
 ## Connections
 
 - [[cf CLI]] — Vite is the default dev server for cf; cf config uses TypeScript
 - [[EmDash CMS]] — EmDash is built on Astro which uses Vite; EmDash benefits from all VoidZero toolchain improvements
 - [[Forge Generation Pipeline]] — cf CLI's TypeScript generation pipeline integrates with the VoidZero toolchain
 - [[Cloudflare OS]] — agent workspace benefits from faster toolchain
+
+## Open Questions
+
+- Do these gains matter on small client sites, or mainly in large codebases?
+- Which ESLint plugins used in WordPress projects have no Oxlint equivalent?
 
 ## Sources
 

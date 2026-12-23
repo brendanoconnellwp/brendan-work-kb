@@ -109,5 +109,5 @@ What others are actually building on CF right now:
 - The Discord bot tutorial angle is well-trodden but nobody's shown it WITH AI (Workers AI for smart replies, D1 for user memory).
 
 ---
-tags: [cloudflare, project-ideas, tutorials, agents, workers]
+tags: [cloudflare, project-ideas, tutorials, ai-agents, workers]
 last_updated: 2026-06-27

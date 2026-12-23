@@ -11,7 +11,7 @@ This is the primary way Hermes connects to third-party services without manual A
 ## How It Works
 
 ### Configuration
-Composio is set up as an MCP server in `config.yaml`. The [[composio-mcp-workflows]] skill covers the exact setup commands.
+Composio is set up as an MCP server in `config.yaml`. The `composio-mcp-workflows` Hermes skill covers the exact setup commands.
 
 ### Managed Auth
 - You authenticate once per app via Composio's OAuth flow
@@ -46,11 +46,26 @@ This is the core sell for a video: "Why you don't need Zapier anymore." Hermes +
 | Control | Full | Wrapped by Composio |
 | Best for | Custom/internal tools | SaaS tools with complex auth |
 
+## For Agents
+
+- Connect only the apps the task needs. Every connected app widens what a mistake can reach.
+- Confirm which account is active when an app has more than one.
+- Draft outbound messages, and send only when told to.
+
 ## Connections
 - [[hermes-agent-features]] — full Hermes overview
-- [[composio-mcp-workflows]] — the skill covering Composio setup in detail
-- [[native-mcp]] — direct MCP server setup
-- [[mcp]] — the Model Context Protocol itself
+- [[Composio Tool Integration Platform]] — what Composio is, independent of Hermes
+- [[01-mcp-and-agent-patterns]] — the Model Context Protocol itself
+
+## Open Questions
+
+- Which jobs still suit a deterministic workflow better than a conversation? See [[n8n for Agency Ops]].
+- What is the plan if the managed-auth provider has an outage or a breach?
+
+## Sources
+
+- [Composio](https://composio.dev/)
+- The original August 2026 notes didn't record page-level sources, so check app counts and features before quoting them.
 
 ---
 tags: [hermes, mcp, composio, ai-agents, tooling]

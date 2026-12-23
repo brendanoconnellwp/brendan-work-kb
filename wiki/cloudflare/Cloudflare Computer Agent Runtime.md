@@ -2,7 +2,7 @@
 
 > Cloudflare's open-source agent runtime that gives every agent its own virtual filesystem and execution environment, dynamically orchestrating between fast isolates and full Linux containers.
 
-Launched August 3, 2026 during [[Agents Week 2026 Overview|Agents Week]].
+Launched August 3, 2026 during [[Agents Week 2026|Agents Week]].
 
 ## Overview
 
@@ -84,7 +84,7 @@ A web UI that runs the same agent task against container and worker runtimes sid
 - [[Project Think Agents as Infrastructure]] — related architecture for agent compute
 - [[Support Ticket Orchestrator Template]] — could be powered by a workspace+agent combo
 - [[EmDash CMS]] — workspace as a CMS-adjacent concept
-- `[[Agents Week 2026]]` — broader context of Cloudflare's agent platform announcements
+- [[Agents Week 2026]] — broader context of Cloudflare's agent platform announcements
 
 ## Open Questions
 
@@ -101,5 +101,5 @@ A web UI that runs the same agent task against container and worker runtimes sid
 - [cloudflare/sandbox-sdk](https://github.com/cloudflare/sandbox-sdk) — precursor container bridge
 
 ---
-tags: [cloudflare, agents, ai, computer-use, serverless, agents-week-2026, durable-objects]
+tags: [cloudflare, ai-agents, ai, computer-use, serverless, agents-week-2026, durable-objects]
 last_updated: 2026-08-03

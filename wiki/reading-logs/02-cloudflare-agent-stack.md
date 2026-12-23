@@ -1,5 +1,5 @@
 ---
-tags: [reading-log, cloudflare, agents, durable-execution, production]
+tags: [reading-log, cloudflare, ai-agents, durable-execution, production]
 date_added:: 2026-06-17
 last_updated:: 2026-06-17
 status:: complete

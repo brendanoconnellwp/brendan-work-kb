@@ -64,12 +64,24 @@ For Brendan's world: `cf` is the CLI that agents (Hermes, Claude Code, Codex) wi
 
 For Digital Anchor clients: the `cf` CLI means an agent can provision an entire Cloudflare stack (domain → DNS → Workers → D1 → WAF → Access) in one session. The Wrangler-to-cf migration path gives a 18-month window to transition.
 
+## For Agents
+
+- Use `cf cli search` to find a command. Don't guess names from Wrangler.
+- Check which config file the project has before choosing between `cf` and Wrangler.
+- Confirm the active account before any write, and ask before deleting resources or buying domains.
+- `cf` was in beta at launch, so check current status before migrating a production project.
+
 ## Connections
 
 - [[Forge Generation Pipeline]] — Forge is the OpenAPI-to-CLI pipeline that powers cf
 - [[VoidZero JavaScript Toolchain]] — Vite becomes default via VoidZero integration
 - [[Cloudflare Computer Agent Runtime]] — cf gives agents the tool to provision and manage their own compute
 - [[Cloudflare MCP Enterprise Reference Architecture]] — cf CLI + MCP server = full programmatic control
+
+## Open Questions
+
+- When does the beta end and start the 18-month Wrangler maintenance window?
+- How should an agency scope credentials when one CLI reaches the whole account?
 
 ## Sources
 

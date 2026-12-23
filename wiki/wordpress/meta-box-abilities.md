@@ -111,10 +111,9 @@ Example prompts:
 
 ## Connections
 
-- [[wordpress-mcp]] — WordPress MCP ecosystem and tool landscape
-- [[meta-box-core]] — Core Meta Box plugin architecture
-- [[wordpress-ai-workflows]] — AI agent workflows for WordPress management
-- [[mcp]] — Model Context Protocol fundamentals
+- [[Connecting Agents to WordPress]] — WordPress MCP ecosystem and tool landscape
+- [[Claude Code for WordPress]] — AI agent workflows for WordPress management
+- [[01-mcp-and-agent-patterns]] — Model Context Protocol fundamentals
 
 ## Open Questions
 

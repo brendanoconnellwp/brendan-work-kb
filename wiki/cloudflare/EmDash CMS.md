@@ -1,154 +1,139 @@
 # EmDash CMS
 
-> Cloudflare's Astro-native CMS: a serious early attempt to rebuild the useful parts of WordPress around TypeScript, serverless deployment, safer plugins, and AI-operable content workflows.
+> Cloudflare's Astro-native CMS, now past 1.0: WordPress-style publishing rebuilt around TypeScript, a SQL database, safer plugins and agents. The hard part is not the editor. It is keeping code, schema and content in step.
 
 ## Overview
 
-EmDash is a new open-source CMS from Cloudflare, announced April 1, 2026 as a "spiritual successor to WordPress." The useful read is not "WordPress killer." It is more specific: **WordPress-style publishing and extensibility, rebuilt for Astro, TypeScript, Cloudflare, and agents.**
+EmDash is an open-source CMS that Cloudflare announced on April 1, 2026 as a "spiritual successor to WordPress." It keeps the familiar pieces (custom content types, taxonomies, menus, media library, admin, plugins) and changes the base. It runs as an Astro integration inside the site, stores content in SQL, and serves edits at runtime with no rebuild.
 
-It keeps familiar CMS concepts — posts/pages, custom content types, taxonomies, menus, widgets, admin UI, media library, plugins — but changes the base architecture. EmDash runs as an Astro integration inside the site, stores content in SQL, serves edits at runtime through Astro Live Content Collections, and gives developers type-safe query functions instead of `WP_Query`.
-
-As of the 2026-06-06 research pass, the docs are much more substantial than launch-day positioning: the repo has 73 MDX docs pages, the main package is at `0.17.2`, and the documentation covers setup, architecture, plugins, Cloudflare deployment, AI/MCP tooling, and WordPress migration.
+The first stable 1.x release reached GitHub in September 2026. I have used it on several sites since May, mostly on versions before 1.0. The editor was rarely the problem. Nearly every lost hour came from one mistaken idea: that deploying the repository deploys the site. With EmDash, it deploys only the code.
 
 ## Key Concepts
 
+### Four things that change separately
+
+This is the model to learn first:
+
+| Layer | Changes through | Travels with a Git merge? |
+|---|---|---|
+| Templates and config | Code deploy | Yes |
+| EmDash's own tables | Core migrations, automatic on first request by default | Yes, with the package version |
+| Your collections and fields | The admin or `emdash schema` commands | **No** |
+| Entries, menus, media | The admin, API or an import | **No** |
+
+The seed file is the trap. It bootstraps an empty site once. The docs are blunt: deploying a changed seed file against an existing database does nothing.
+
 ### Astro-native, not headless
 
-EmDash is explicitly **not** a separate headless CMS. It runs in the same Astro deployment as the site. The frontend and content engine are one project, not a SaaS CMS plus a frontend consuming an API.
+The site and the CMS are one project and one deployment. Developers write Astro pages and query with `getEmDashCollection()` and `getEmDashEntry()`. Editors use `/_emdash/admin`. `npx emdash types` generates types from the content model, which can be edited in the admin.
 
-That means:
+It is portable on paper: SQLite, libSQL, D1 or PostgreSQL for data; local files, R2 or S3-compatible storage for media; Workers or Node to run it. I have only used SQLite and D1 with R2.
 
-- Developers write normal Astro pages/components.
-- Editors use `/_emdash/admin`.
-- Pages query content with `getEmDashCollection()` and `getEmDashEntry()`.
-- Content updates are served at runtime, so they appear immediately without rebuild webhooks.
+### Plugins have two trust levels
 
-### Portable deployment
+- **Sandboxed plugins** run in an isolated runtime with declared capabilities. On Cloudflare they need the Workers Paid plan.
+- **Native plugins** run inside the host process with full trust, and can add React admin screens and page components.
 
-The cleanest path is Cloudflare Workers + D1 + R2, but the docs present it as cloud-portable:
+This is the strongest architectural argument against WordPress's model, where every plugin can touch everything.
 
-- Database: SQLite, libSQL, Cloudflare D1, or PostgreSQL
-- Media: local filesystem, Cloudflare R2, or S3-compatible storage
-- Runtime: Cloudflare Workers or Node.js
+### MCP is on by default
 
-On Cloudflare, D1/R2 bindings live in `wrangler.jsonc`, migrations run automatically on first request after deploy, and production should set `EMDASH_ENCRYPTION_KEY` for plugin secrets.
+The endpoint at `/_emdash/api/mcp` is enabled unless you set `mcp: false`. (An earlier version of this article said the opposite.) It requires a bearer token, and access is limited by both the token's scopes and the user's role. The OAuth consent page selects every requested permission by default, so clear the ones a client does not need.
 
-### Visual content modeling plus TypeScript
-
-Collections and fields can be created in the admin panel. Non-developers can model content without editing code. Developers can then generate types:
-
-```bash
-npx emdash types
-```
-
-That gives autocomplete and type checking from content model to Astro templates. This is the core developer-experience promise: editor-friendly modeling without giving up typed code.
-
-### Plugin model is the real wedge
-
-EmDash's strongest architectural claim is plugin safety. WordPress plugins generally run in-process with broad database/filesystem/user access. EmDash splits plugins into two formats:
-
-- **Sandboxed plugins** — recommended for third-party plugins; run in an isolated runtime with declared capabilities and resource enforcement.
-- **Native plugins** — trusted first-party code; run in the host process and can do deeper things like React admin pages, Portable Text components, and page fragments.
-
-That distinction matters. EmDash is not saying "plugins are safe because JavaScript." It is saying third-party extension code should have explicit capabilities instead of default total trust.
-
-### AI/MCP is first-class
-
-EmDash includes a built-in MCP server at:
-
-```text
-/_emdash/api/mcp
-```
-
-It is disabled by default and enabled in config:
-
-```js
-emdash({ mcp: true })
-```
-
-The MCP server exposes content operations to assistants like Claude, ChatGPT, Cursor, VS Code, and Windsurf. The reference says it has 45 tools across content, schema, media, search, taxonomies, menus, revisions, and settings.
-
-This is the part that makes EmDash more than a modern CMS wrapper. It is designed so an AI assistant can safely draft, edit, compare, schedule, publish, manage taxonomies, update settings, and inspect schema through scoped auth and RBAC.
-
-### WordPress migration exists, but it is not lift-and-shift
-
-EmDash has a WordPress importer and concept mapping:
+### WordPress import
 
 | WordPress | EmDash |
 |---|---|
-| Custom Post Types | Collections |
+| Custom post types | Collections |
 | `WP_Query` | `getEmDashCollection()` |
-| `get_post()` | `getEmDashEntry()` |
-| Categories/Tags | Taxonomies |
+| Categories, tags | Taxonomies |
 | `the_content()` | `<PortableText />` |
-| Shortcodes/blocks | Portable Text custom blocks |
-| `add_action/filter()` | Plugin hooks |
-| `wp_options` | `ctx.kv` |
-| `wp_postmeta` | Collection fields |
+| Post meta, ACF | Collection fields |
+| Actions and filters | Plugin hooks |
 | Theme directory | `src/` |
-| `functions.php` | `astro.config.mjs` + EmDash config |
 
-The importer supports WXR uploads, WordPress.com import, and REST API probing. Gutenberg blocks convert to Portable Text; unknown blocks become `htmlBlock` for review. Custom fields and ACF are analyzed and type-inferred, though repeaters/flexible content may land as JSON unless explicitly remodeled.
+Import by uploading a WXR file or by connecting the EmDash Exporter plugin. Entering a site URL only counts public content; it imports nothing. PHP and WordPress plugins do not run.
 
-Important caveat: EmDash does **not** run WordPress plugins or PHP. Migration means porting concepts and content, not moving an existing WordPress stack over unchanged.
+Page-builder sites import badly. One gave me a home page full of raw template placeholders, junk collections made from field-plugin settings, and empty pages. See [[WordPress to Astro Migration]].
 
-## Why This Matters
+## Problems Met First-Hand
 
-For Brendan's world — WordPress, Astro, Cloudflare, agents, and agency work — EmDash sits right at the intersection.
+**The dev server was painfully slow.** Running through Cloudflare's local emulation on Windows took about 3 seconds per request, and some page loads took 25 seconds or timed out. The fix was a conditional config: plain Node with a SQLite file and local uploads in development, D1 and R2 in the build, and a flag to force the Cloudflare runtime. The trade-off is that development no longer proves Workers behaviour, so test a preview deploy. I have not retested on 1.8.
 
-The practical opportunity is not to pitch it as production-ready replacement for every WordPress site. The opportunity is to evaluate whether its architecture solves problems agencies actually have:
+**Seeding succeeded and pages stayed empty.** The CLI wrote to `data.db` while the dev server read a local D1 file elsewhere in the project. Pass the database path explicitly, with the server stopped, then restart it.
 
-- Plugin sprawl and plugin security review
-- Messy custom post/meta structures
-- Desire for Astro/TypeScript instead of PHP theme work
-- Cloudflare-native hosting/deployment
-- Editorial workflows where AI assistants can operate through scoped tools
-- Smaller client sites where the plugin ecosystem is not the main value
+**Production rendered empty boxes.** New fields were in the seed file and the local database, but never in production. Compare columns between the two databases, then add the missing fields to production before deploying templates that read them.
 
-The short agency read: **EmDash is a strong candidate for pilots, internal tools, microsites, content sites, and selected WordPress migrations — not yet the default platform for complex client sites.**
+**Local content was older than live.** Once real editors work on production, the local database is a disposable copy. Export production and load it locally. Never push the other way.
 
-## Evaluation Plan
+**Passkeys locked me out.** A passkey belongs to one domain, so the one made on localhost does not work in production. I ended up on one site with no usable passkey and recovered by clearing setup and user rows in its database, which is only reasonable on a site with nothing to lose. Add a second sign-in method before you need it.
 
-A useful first pilot should be small and concrete:
+**Sitemaps were wrong in both directions.** A home page built in code was not an EmDash entry, so it was missing. Collections with no public page were listed, which produced 111 URLs that returned 404. Turn off Routable for collections without pages, and add static routes to a sitemap of your own.
 
-1. Create a local EmDash project with `npm create emdash@latest`.
-2. Test the setup wizard and passkey auth at `/_emdash/admin`.
-3. Create a realistic content model: posts, pages, categories, maybe case studies or team members.
-4. Generate TypeScript types and build a few Astro routes.
-5. Deploy to Cloudflare Workers with D1 and R2.
-6. Enable MCP locally and test assistant workflows against draft content only.
-7. Run a WordPress WXR import from a simple site and inspect Gutenberg/ACF/media/redirect behavior.
-8. Try one sandboxed plugin and one native plugin to understand the trust boundary.
+## When to Use It
 
-If that goes well, the next useful test is not another demo. It is a real low-risk migration with messy enough content to expose importer and workflow limits.
+**Good fit:** several editors, publishing that cannot wait for a build, structured content, a developer on call, and a team comfortable with Cloudflare or Node.
 
-## Open Questions
+**Poor fit:** a small site with one occasional editor (a Git-based CMS is simpler), a client who needs layout control or a specific WordPress plugin, or a site nobody will upgrade. Minor releases have come every one to two weeks since 1.0, so budget for updates.
 
-- How mature is the plugin marketplace beyond first-party/test plugins?
-- How well does the WordPress importer handle real agency mess: ACF, custom Gutenberg blocks, SEO plugins, redirects, media libraries, and weird legacy content?
-- How stable are APIs before 1.0?
-- Does the MCP server feel safe in real editorial use, or is it too powerful without careful approval flows?
-- What are the D1/Postgres limits for content-heavy sites?
-- Will Cloudflare keep investing, or is this an architectural experiment?
+My view: ready for content sites with a developer attached. I would not make it the default for complex client work yet.
+
+## For Agents
+
+- State which database you are about to change: local file, local D1 or production.
+- Never assume a seed or schema change reached production. Read the production fields and confirm.
+- Add fields to production before deploying templates that use them. Do not remove a field without a backup; removal deletes its data.
+- Create content as drafts unless told to publish.
+- Use snake_case for field slugs and taxonomy names.
+- Do not use `getStaticPaths` for CMS content. Query at request time.
+- Use `astro dev`. The old `emdash dev` command is gone.
+- If the admin turns blank in development, delete `node_modules/.vite` and restart on a fixed port.
+- After a deploy, load a real content page, not just the home page.
+
+## Version Notes (as of December 2026)
+
+- Current release: **1.8.0**, December 14, 2026. The first stable GitHub release was 1.0.1 on September 28. Needs Node 22.23.4 or later.
+- 1.0 removed `emdash dev`, `emdash auth secret` and `cloudflareCache()`, and moved comment components to `emdash/ui/comments`. Move internal imports before upgrading.
+- 1.8 renamed cookies with a `__Host-` prefix. Update any CDN or firewall rules that match the old names.
+- 1.8 `export-seed` finds a local D1 database by itself. The docs say the `emdash seed` CLI applies to local SQLite and file storage, not D1 or R2, which narrows my old workaround of pointing it at the local D1 file.
+- Under `astro dev`, `/_emdash/api/setup/dev-bypass?content=0` skips the setup wizard with a development account, which avoids localhost passkeys.
+- Sign-in options: passkeys, GitHub, Google, Microsoft, Atmosphere, and emailed links if an email provider is set. Cloudflare Access replaces the others when enabled.
+- WXR uploads are limited to 256 MiB. On Workers, use the exporter plugin for files over about 30 MB.
 
 ## Connections
 
-- [[Project Think Agents as Infrastructure]] — both frame Cloudflare infrastructure as the substrate for durable agent-era software.
-- [[Cloudflare MCP Enterprise Reference Architecture]] — EmDash's built-in MCP server is a concrete CMS/content example of scoped tool access.
-- [[Cloudflare AI Platform Unified Inference Layer]] — EmDash belongs in the same Cloudflare pattern: content, tools, and inference becoming agent-operable infrastructure.
-- [[WordPress Agency Tech Stack]] — EmDash belongs in the "modern alternatives / pilot candidates" bucket, not as a default replacement yet.
-- [[WordPress Architecture Decision Framework]] — useful comparison point when deciding WordPress vs Astro/static/headless/EmDash.
-- [[Second Brain Gameplan]] — EmDash's MCP server is another example of content systems becoming agent-operable, not just human-operated.
+- [[Choosing a CMS for Astro]] - how EmDash compares with the Git-based options
+- [[Astro for Client Sites]] - whether the site should be Astro at all
+- [[WordPress to Astro Migration]] - inventory, redirects and launch
+- [[WordPress Architecture Decision Framework]] - comparing WordPress, Astro and EmDash
+- [[WordPress Agency Tech Stack]] - where EmDash sits as a pilot candidate
+- [[Cloudflare MCP Enterprise Reference Architecture]] - scoped tool access, of which EmDash is a CMS example
+- [[Cloudflare AI Platform Unified Inference Layer]] - the wider Cloudflare platform direction
+- [[Project Think Agents as Infrastructure]] - Cloudflare as a base for agent-era software
+- [[Second Brain Gameplan]] - content systems that agents can operate
+
+## Open Questions
+
+- Is the Cloudflare dev server fast enough on 1.8 to drop the split config?
+- How good is the third-party plugin marketplace in practice?
+- How well does the importer handle nested ACF fields and unusual blocks on a large site?
+- What are the practical D1 limits for content-heavy sites?
 
 ## Sources
 
-- Cloudflare launch post: https://blog.cloudflare.com/emdash-wordpress/
-- EmDash GitHub repo: https://github.com/emdash-cms/emdash
-- Official docs: https://docs.emdashcms.com/
-- Docs source inspected: `emdash-cms/emdash/docs/src/content/docs`
-- Practical third-party guide: https://emdashcms.dev/
-- Research note: `raw/articles/2026-06-06-emdash-cms-research.md`
+- https://blog.cloudflare.com/emdash-wordpress/
+- https://github.com/emdash-cms/emdash
+- https://docs.emdashcms.com/
+- https://docs.emdashcms.com/guides/ai-tools/
+- https://docs.emdashcms.com/guides/authentication/
+- https://docs.emdashcms.com/guides/seo/
+- https://docs.emdashcms.com/reference/cli/
+- https://docs.emdashcms.com/reference/configuration/
+- https://docs.emdashcms.com/reference/mcp-server/
+- https://docs.emdashcms.com/themes/seed-files/
+- https://docs.emdashcms.com/coming-from/wordpress/
+- First-hand project notes, May-December 2026
 
 ---
 tags: [cloudflare, emdash, cms, wordpress, astro, mcp, ai-agents]
-last_updated: 2026-06-09
+last_updated: 2026-12-22

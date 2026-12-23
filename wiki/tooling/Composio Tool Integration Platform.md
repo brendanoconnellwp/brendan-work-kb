@@ -87,5 +87,5 @@ You can create, inspect, and manage connections programmatically. This enables p
 - Hermes Agent context — Composio is an active MCP tool provider in the Hermes ecosystem
 
 ---
-tags: [tooling, mcp, agents, composio]
+tags: [tooling, mcp, ai-agents, composio]
 last_updated: 2026-07-29

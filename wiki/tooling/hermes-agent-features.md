@@ -9,7 +9,7 @@
 ## Core Features
 
 ### Agent Loop & Memory
-- Multi-turn conversation with persistent [[memory]] (user profile + agent notes)
+- Multi-turn conversation with persistent memory (user profile + agent notes)
 - Session persistence with FTS5 search across past conversations
 - Skills system for procedural memory (reusable workflows)
 
@@ -26,12 +26,12 @@
 - Multi-rung escalation: background → page → foreground
 
 ### Scheduling & Automation
-- [[cronjob]] — scheduled recurring agent runs and watchdogs
+- `cronjob` — scheduled recurring agent runs and watchdogs
 - Background processes with lifecycle management
 - Webhook subscriptions for event-driven runs
 
 ### Multi-Agent
-- [[delegate_task]] — spawn isolated subagents with their own tools and context
+- `delegate_task` — spawn isolated subagents with their own tools and context
 - Parallel batch tasks (up to 10 concurrent)
 - Live orchestration: steer, stop, list running children
 
@@ -58,10 +58,26 @@
 ### Composio MCP
 - [[composio-mcp-hermes]] — 500+ SaaS integrations with managed auth, no .env files
 
+## For Agents
+
+- Check the installed version's docs before relying on a feature or limit listed here.
+- Keep project facts in the repo, not only in Hermes memory.
+- Give scheduled jobs a clear stop condition and somewhere to report failure.
+
 ## Connections
-- [[mcp]] — Model Context Protocol overview
-- [[composio-mcp-workflows]] — using third-party apps via Composio MCP
-- [[native-mcp]] — connecting MCP servers directly
+- [[01-mcp-and-agent-patterns]] — Model Context Protocol and agent patterns
+- [[Composio Tool Integration Platform]] — the platform behind the Composio bridge
+- [[Agent-Agnostic Workspaces]] — keeping context portable between Hermes and other agents
+
+## Open Questions
+
+- Which Hermes features are stable enough for client work?
+- What belongs in Hermes memory, and what belongs in the project repo?
+
+## Sources
+
+- [Hermes Agent](https://hermes-agent.nousresearch.com/)
+- The original August 2026 notes didn't record page-level sources, so check limits before quoting them.
 
 ---
 tags: [hermes, ai-agents, tooling, mcp]

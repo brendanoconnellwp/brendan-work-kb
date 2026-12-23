@@ -58,12 +58,23 @@ For Brendan's World: Forge is the machinery behind `cf`, but its real significan
 
 For agencies building their own APIs: Forge is a template for how to generate MCP servers, CLIs, and SDKs from OpenAPI specs — which is becoming table stakes for any product that wants to be agent-operable.
 
+## For Agents
+
+- Check the repo for which targets have shipped. Several SDK targets were listed as coming soon at launch.
+- Treat the OpenAPI schema as the source of truth. Fix the schema, not the generated output.
+- Review generated commands and MCP tools before exposing them. Generated does not mean safe to call.
+
 ## Connections
 
 - [[cf CLI]] — cf is the first consumer of Forge's generation pipeline
 - [[VoidZero JavaScript Toolchain]] — VoidZero/Vite integration for cf's dev/build commands
 - [[Cloudflare MCP Enterprise Reference Architecture]] — MCP server generation fits here
 - [[Agents Week 2026]] — part of Cloudflare's broader agent infrastructure push
+
+## Open Questions
+
+- How much annotation does a small agency API need before the generated output is worth using?
+- Does a generated MCP server stay usable when an API has hundreds of operations, or does it need curating first?
 
 ## Sources
 

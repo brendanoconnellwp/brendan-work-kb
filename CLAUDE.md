@@ -8,15 +8,18 @@ Personal knowledge base covering AI agents, dev workflows, WordPress development
 wiki/
   ai-agents/       # Agent patterns, evals, ecommerce AI, design workflows
   agency-ai-role/  # AI integrator methodology, second brain, onboarding frameworks
-  cloudflare/      # Cloudflare AI platform, MCP, Workers
+  astro/           # Astro client sites, CMS choice, visual editing, migration
+  cloudflare/      # Cloudflare AI platform, agent architecture, EmDash, costs
   digital-anchor/  # Digital Anchor positioning, buyer language, offer strategy
   design-to-dev/   # Design-to-code pipelines, workflow audits, SIPOC
   forecasts/       # AI scenario forecasts
   interests/       # Case studies and topics of personal interest
+  reading-logs/    # Longer research briefs
+  seo/             # Agent-run SEO, self-hosted SEO stack, AI search visibility
   team-adoption/   # Getting teams to actually use AI
   team-rag/        # RAG architecture, access control, ingestion pipelines
-  tooling/         # n8n, cold email automation, workflow tools
-  wordpress/       # WordPress AI dev patterns, Claude Code, Codex, Figma→WP
+  tooling/         # n8n, video production, scriptwriting, agent tools
+  wordpress/       # Agents in WordPress: Bricks, Elementor, block themes, MCP, security
 output/            # Generated artifacts, demos, session deliverables
 raw/               # Source material (articles, notes, research) — local only, gitignored
 ```
@@ -27,7 +30,7 @@ raw/               # Source material (articles, notes, research) — local only,
 
 **COMPILE** — create or update wiki articles from raw material. One concept per article. Use `[[wikilinks]]` to build connections. Always update `wiki/_meta/_index.md` after creating articles.
 
-**QUERY** — consult the wiki first, do new research to fill gaps, file anything substantial back as a new article or update.
+**QUERY** — consult the wiki first (start with the task table in `wiki/_meta/_index.md`), do new research to fill gaps, file anything substantial back as a new article or update.
 
 **OUTPUT** — save deliverables to `output/` with descriptive filenames.
 
@@ -40,6 +43,8 @@ raw/               # Source material (articles, notes, research) — local only,
 
 ## Overview
 ## Key Concepts
+## For Agents          # imperative rules an agent can follow; omit if none apply
+## Version Notes (as of Month YYYY)   # versions, prices, limits; omit if none
 ## Connections
 ## Open Questions
 ## Sources
@@ -50,6 +55,8 @@ last_updated: YYYY-MM-DD
 ```
 
 Write in a clear, engaging, slightly informal tone. Prioritize insight density over coverage. One concept per article, ~1500 words max before considering a split.
+
+Keep lasting ideas in the body and fast-changing facts in Version Notes. Say what was seen first-hand, what comes from docs and what is untested. When updating an article, refresh `last_updated`.
 
 ## Public repo hygiene
 
@@ -64,5 +71,7 @@ Keep tags boring and reusable. Prefer existing canonical tags before creating va
 - `agency-ops` for agency operations/workflow material
 - `workflow` for generic workflow patterns
 - `code-mode` not `codemode`
+- `seo` for all search work, including AI search visibility
+- `astro`, `bricks`, `elementor` when the tool is central
 
 Use specific tool/product tags (`cloudflare`, `wordpress`, `figma`, `mcp`, `n8n`, `notion`) when they are central to the article.
